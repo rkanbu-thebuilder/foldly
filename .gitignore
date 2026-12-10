@@ -1,0 +1,12 @@
+backend/.venv/
+backend/storage/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+.env
+# engine assets, re-downloaded by `npm run assets`
+frontend/public/tesseract/
+frontend/public/tessdata/
+frontend/public/fonts/

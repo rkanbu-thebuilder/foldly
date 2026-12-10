@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+}
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+html, body { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100; }
+body { font-family: var(--font-sans); }
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500; }
+@layer components {
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/20; }
+  .btn-ghost { @apply btn text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800; }
+  .btn-outline { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800; }
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:border-slate-700 dark:bg-slate-950; }
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300; }
+  .help { @apply mt-1 text-xs text-slate-500 dark:text-slate-400; }
+}
+.checker { background-image: linear-gradient(45deg,#0000000d 25%,transparent 25%),linear-gradient(-45deg,#0000000d 25%,transparent 25%); background-size: 12px 12px; }
+
+/* articles and legal pages (HTML from the server) */
+.prose-content { line-height: 1.75; color: var(--color-slate-700); }
+.dark .prose-content { color: var(--color-slate-300); }
+.prose-content h2 { margin: 2.2em 0 0.6em; font-size: 1.35rem; font-weight: 700; color: var(--color-slate-900); }
+.dark .prose-content h2 { color: white; }
+.prose-content p, .prose-content ul, .prose-content ol { margin: 0.9em 0; }
+.prose-content ul { list-style: disc; padding-left: 1.4em; }
+.prose-content ol { list-style: decimal; padding-left: 1.4em; }
+.prose-content li { margin: 0.4em 0; }
+.prose-content a { color: var(--color-brand-600); text-decoration: underline; text-underline-offset: 2px; }
+.dark .prose-content a { color: var(--color-brand-400, #818cf8); }
+
+/* server-rendered content shown before the app loads (and to crawlers) */
+.ssr { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; line-height: 1.6; }
+.ssr h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.6em; }
+.ssr h2 { font-size: 1.25rem; font-weight: 600; margin: 1.4em 0 0.5em; }
+.ssr ul, .ssr ol { padding-left: 1.4em; list-style: disc; }
+.ssr a { color: #4f46e5; }

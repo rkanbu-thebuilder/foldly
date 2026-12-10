@@ -1,0 +1,33 @@
+# Production stack: Foldly app + Caddy (automatic HTTPS).  Usage: cp .env.example .env, edit it, then
+#   docker compose up -d --build
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      FOLDLY_TRUST_PROXY: "1"  # real visitor IPs come from Caddy/Cloudflare headers
+    restart: unless-stopped
+    expose: ["8000"]
+    volumes:
+      - foldly_tmp:/tmp/foldly  # uploads and results; everything is deleted within an hour
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+volumes:
+  foldly_tmp:
+  caddy_data:
+  caddy_config:
