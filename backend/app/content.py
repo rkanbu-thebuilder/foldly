@@ -18,7 +18,7 @@ def T(tool_id, slug, title, description, intro, steps, faqs=()):
 
 
 # Tools that run entirely in the visitor's browser (keep in sync with frontend/src/engine/meta.ts; a test checks this).
-# The rest (Office conversions) need the optional Foldly API server.
+# Any tool not listed here would need the optional Foldly API server.
 BROWSER_TOOLS = {
     "merge", "split", "rotate", "delete-pages", "extract-pages", "organize", "insert-blank", "n-up",
     "compress", "repair", "grayscale", "flatten",
@@ -26,7 +26,11 @@ BROWSER_TOOLS = {
     "protect", "unlock", "redact", "sanitize",
     "pdf-to-image", "image-to-pdf", "pdf-to-text", "html-to-pdf",
     "ocr", "compare",
+    "pdf-to-word", "pdf-to-excel", "pdf-to-ppt", "word-to-pdf", "excel-to-pdf", "ppt-to-pdf",
 }
+
+# Pages that run LibreOffice in the browser: they need cross-origin isolation headers (see frontend/src/router.ts).
+ISOLATED_PAGES = ("word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf")
 
 FREE_FAQ = ("Is it free?", "Yes. Every tool is free to use with no sign-up, no watermark on your results and no daily task limit.")
 LOCAL_FAQ = ("Are my files safe?", "Yes. This tool runs entirely in your web browser: your file is processed on your own device and "
@@ -34,6 +38,13 @@ LOCAL_FAQ = ("Are my files safe?", "Yes. This tool runs entirely in your web bro
 SERVER_FAQ = ("Are my files safe?", "This conversion runs on our own server: files are sent over an encrypted connection, never passed "
                                     "to third-party services, and permanently deleted automatically within one hour. Passwords are "
                                     "kept in memory only and never stored.")
+
+CONVERTER_FAQ = ("Why does the first conversion take longer?", "Your browser downloads the converter (LibreOffice, about 45 MB) once and keeps "
+                                                              "it. Your file is still never uploaded. It needs about 1 GB of free memory, so older phones "
+                                                              "may not manage it.")
+FONTS_FAQ = ("Will it look exactly like the original?", "Very close. Common fonts such as Arial, Times New Roman, Calibri and Cambria are replaced "
+                                                        "by free fonts of the same width, and Tamil, Hindi and other Indian languages are supported. "
+                                                        "Chinese, Japanese and Korean text and special fonts are not included.")
 
 
 def common_faqs(tool_id: str) -> list[tuple[str, str]]:
@@ -193,10 +204,12 @@ TOOL_CONTENT = dict([
       ["Choose your PDF.", "Choose one sheet per table, per page, or all in one.", "Download the XLSX file."],
       [("Does it work for bank statements and invoices?", "Yes, as long as the PDF contains selectable text. For scans, run OCR PDF first.")]),
     T("pdf-to-ppt", "pdf-to-powerpoint", "PDF to PowerPoint: convert PDF to PPTX",
-      "Turn every PDF page into a high-quality PowerPoint slide. Page text is added to the speaker notes.",
-      "Present a PDF in PowerPoint or Google Slides. Each page becomes a pixel-perfect slide, and the page text is copied into "
-      "the speaker notes so it stays searchable.",
-      ["Choose your PDF.", "Choose slide quality.", "Download the PPTX file."]),
+      "Turn PDF pages into PowerPoint slides with text you can edit, over the original design. Free, and it runs on your device.",
+      "Present or edit a PDF in PowerPoint or Google Slides. Each page becomes a slide: the text is placed in text boxes you can "
+      "change, over the page's own pictures and shapes. Prefer an exact copy? Choose picture slides instead.",
+      ["Choose your PDF.", "Choose editable text or exact pictures.", "Download the PPTX file."],
+      [("Can I edit the text on the slides?", "Yes, with Editable text. Charts, shapes and pictures from the page stay as one background picture."),
+       ("What about scanned PDFs?", "A scanned page becomes a picture slide, because it has no text to edit.")]),
     T("pdf-to-image", "pdf-to-jpg", "PDF to JPG, PNG or WebP",
       "Convert PDF pages to high-quality JPG, PNG or WebP images at up to 600 dpi, or extract the embedded pictures.",
       "Save each page as an image for sharing, slides or social media, at screen, standard, high or print resolution. You can "
@@ -213,17 +226,22 @@ TOOL_CONTENT = dict([
       "joined. A layout mode keeps columns aligned.",
       ["Choose your PDF.", "Choose plain text or layout mode.", "Download the .txt file."]),
     T("word-to-pdf", "word-to-pdf", "Word to PDF: convert DOCX to PDF",
-      "Convert Word documents (DOCX, DOC, ODT, RTF) to PDF with exact formatting, powered by LibreOffice.",
+      "Convert Word documents (DOCX, DOC, ODT, RTF) to a PDF that keeps its layout, fonts and pictures, with LibreOffice.",
       "Convert Word files to PDF so they look the same on every device. Fonts, tables, images, headers and footers are preserved.",
-      ["Choose your Word file.", "Click Convert to PDF.", "Download the PDF."]),
+      ["Choose your Word file.", "Click Convert to PDF.", "Download the PDF."],
+      [CONVERTER_FAQ, FONTS_FAQ]),
     T("excel-to-pdf", "excel-to-pdf", "Excel to PDF: convert XLSX to PDF",
       "Convert Excel spreadsheets (XLSX, XLS, ODS, CSV) to PDF with formatting intact.",
-      "Share spreadsheets as PDFs that anyone can open. Cell formatting, charts and print settings from the workbook are respected.",
-      ["Choose your spreadsheet.", "Click Convert to PDF.", "Download the PDF."]),
+      "Share spreadsheets as PDFs that anyone can open. Wide sheets are scaled so every column fits on the page, or you can keep the "
+      "print settings saved in the workbook. Cell formatting and charts are preserved.",
+      ["Choose your spreadsheet.", "Choose the page layout and click Convert to PDF.", "Download the PDF."],
+      [("Why are my columns cut off in other converters?", "They print the sheet at full size. Here all columns are fitted to the page width unless you choose otherwise."),
+       CONVERTER_FAQ, FONTS_FAQ]),
     T("ppt-to-pdf", "powerpoint-to-pdf", "PowerPoint to PDF: convert PPTX to PDF",
       "Convert PowerPoint presentations (PPTX, PPT, ODP) to PDF, one slide per page.",
       "Turn slide decks into PDFs for sharing and printing. Each slide becomes a page with layout and images intact.",
-      ["Choose your presentation.", "Click Convert to PDF.", "Download the PDF."]),
+      ["Choose your presentation.", "Click Convert to PDF.", "Download the PDF."],
+      [("Are animations kept?", "No. A PDF page is still, so each slide is shown as it looks when everything is visible."), CONVERTER_FAQ, FONTS_FAQ]),
     T("html-to-pdf", "html-to-pdf", "HTML to PDF converter",
       "Convert an HTML file or pasted HTML code into a clean, paginated PDF on A4 or Letter paper.",
       "Turn HTML into a printable document. Upload an .html file or paste markup, choose paper size and margins, and get a "

@@ -43,15 +43,13 @@ def _source_html():
 
 def about() -> Page:
     s = _site()
-    return Page("about", f"About {settings.SITE_NAME}", f"{settings.SITE_NAME} is a free, privacy-friendly set of PDF tools. Most run right in your browser, so files never leave your device.", f"""
+    return Page("about", f"About {settings.SITE_NAME}", f"{settings.SITE_NAME} is a free, privacy-friendly set of PDF tools. Every tool runs right in your browser, so files never leave your device.", f"""
 <p>{s} is a free collection of PDF tools: merge, split, compress, convert, sign, redact, OCR and more, built to give the same
 quality you'd expect from paid software, without sign-ups, watermarks or daily limits.</p>
 <h2>How it works</h2>
-<p>Almost every tool runs <strong>inside your web browser</strong>: the PDF engine (MuPDF) and text recognition (Tesseract,
-including Tamil) are loaded into the page, and your files are processed on your own device. They are never uploaded.</p>
-<p>Only the Office conversions (PDF to and from Word, Excel and PowerPoint) need a server. They run on our own server using
-LibreOffice and other open-source engines, and files are deleted automatically within 60 minutes. Your files are never sent to
-third-party processing services or AI APIs.</p>
+<p>Every tool runs <strong>inside your web browser</strong>: the PDF engine (MuPDF), text recognition (Tesseract, including
+Tamil) and the office converter (LibreOffice) are loaded into the page, and your files are processed on your own device. They are
+never uploaded, and never sent to third-party processing services or AI APIs.</p>
 <h2>Privacy by design</h2>
 <p>We don't need an account, so we don't know who you are. Read the <a href="/privacy">Privacy Policy</a> for details.</p>
 <h2>How we keep it free</h2>
@@ -68,26 +66,17 @@ def privacy() -> Page:
     ga = (f"<p>We use Google Analytics to understand how many people use each tool. It uses cookies and collects "
           f"pseudonymous usage data. You can opt out with the <a href=\"https://tools.google.com/dlpage/gaoptout\" rel=\"noopener\">Google Analytics opt-out add-on</a>.</p>"
           if settings.GA_ID else "")
-    return Page("privacy", "Privacy Policy", f"How {settings.SITE_NAME} handles your files and data: most tools run on your device, Office conversions are deleted within one hour.", f"""
+    return Page("privacy", "Privacy Policy", f"How {settings.SITE_NAME} handles your files and data: every tool runs on your device, so your files are never uploaded.", f"""
 <p><strong>Last updated:</strong> {UPDATED}</p>
 <p>This policy explains what information {s} ("we") processes when you use this website, operated by {_operator()}.</p>
 
 <h2>1. Your files</h2>
-<p><strong>Most tools run on your device.</strong> Tools such as Merge, Split, Compress, Sign, Redact, Protect and OCR process your
-files inside your web browser. The files, and any passwords you type, never leave your device and we never see them. Each of these
-tools says "Runs on your device" above the file picker.</p>
-<p><strong>Office conversions use our server.</strong> Converting PDF to or from Word, Excel or PowerPoint needs our own server:</p>
-<ul>
-<li>Files are uploaded over an encrypted (HTTPS) connection and processed only to perform the conversion you choose.</li>
-<li>Uploaded files and results are <strong>deleted automatically within 60 minutes</strong>.</li>
-<li>Files are processed on our own server. They are not sent to third-party document-processing services.</li>
-<li>Passwords you enter are kept in server memory only for the session and never written to disk.</li>
-</ul>
-<p>Either way, we do not read, share, sell, or use your documents for any other purpose, including training AI models.</p>
+<p><strong>Every tool runs on your device.</strong> Your files are processed inside your web browser, including conversions to and
+from Word, Excel and PowerPoint. The files, and any passwords you type, never leave your device and we never see them.</p>
+<p>We cannot read, share or sell your documents, or use them to train AI models, because we never receive them.</p>
 
 <h2>2. Technical data</h2>
-<p>Like every website, our hosting providers receive your IP address and browser details with each request. Our conversion
-server uses the IP address briefly in memory to prevent abuse (rate limiting). Standard access logs (IP address, time, page
+<p>Like every website, our hosting providers receive your IP address and browser details with each request. Standard access logs (IP address, time, page
 requested) may be kept for up to 14 days for security and troubleshooting, after which they are deleted.</p>
 
 <h2>3. Advertising and cookies</h2>
@@ -102,7 +91,8 @@ or <a href="https://www.aboutads.info/choices" rel="noopener">www.aboutads.info<
 message before personalised ads are shown.</li>
 </ul>
 {ga}
-<p>We do not set our own tracking cookies. Your browser's local storage is used only to remember preferences such as dark mode.</p>
+<p>We do not set our own tracking cookies. Your browser's local storage is used only to remember preferences such as dark mode, and its cache keeps
+the downloaded tools so they start faster next time.</p>
 
 <h2>4. Children</h2>
 <p>This service is not directed at children under 13, and we do not knowingly collect their personal information.</p>
@@ -130,9 +120,7 @@ from documents you aren't entitled to open, or to infringe others' rights.</li>
 usage frequency apply.</li>
 </ul>
 <h2>2. Your content</h2>
-<p>You keep all rights to your files. Most tools process files on your own device, so we never receive them. For Office
-conversions, which run on our server, you give us permission only to process the files to provide the result you requested, and
-they are deleted automatically within 60 minutes.</p>
+<p>You keep all rights to your files. They are processed on your own device, so we never receive them.</p>
 <h2>3. No warranty</h2>
 <p>The Service is provided "as is". We work hard to make every tool accurate, but we can't guarantee results will be error-free
 (for example, OCR and conversions may need checking). Always keep your original files and check important results.</p>

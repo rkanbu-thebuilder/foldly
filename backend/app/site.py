@@ -71,6 +71,8 @@ def _head(title: str, description: str, path: str, ld: list, noindex: bool = Fal
              f'<meta property="og:url" content="{u}" />', '<meta name="twitter:card" content="summary" />',
              '<meta name="theme-color" content="#4f46e5" />']
     tags += [_jsonld(x) for x in ld]
+    if settings.GOOGLE_VERIFICATION:
+        tags.append(f'<meta name="google-site-verification" content="{escape(settings.GOOGLE_VERIFICATION)}" />')
     if settings.ADSENSE_CLIENT:
         c = escape(settings.ADSENSE_CLIENT)
         tags.append(f'<meta name="google-adsense-account" content="{c}" />')
@@ -112,7 +114,7 @@ def render_home() -> HTMLResponse:
         if items:
             groups.append(f"<h2>{escape(cname)}</h2><ul>{items}</ul>")
     body = (f"<header><h1>{escape(s)}: {escape(settings.SITE_TAGLINE)}</h1><p>Merge, split, compress, convert, sign, redact and OCR "
-            f"PDFs for free. No sign-up, no watermarks, files deleted within an hour.</p></header>{''.join(groups)}"
+            f"PDFs for free. No sign-up, no watermarks, files never leave your device.</p></header>{''.join(groups)}"
             f'<footer><p><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · '
             f'<a href="/contact">Contact</a> · <a href="/guides">Guides</a></p></footer>')
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": s, "url": _url("/")},

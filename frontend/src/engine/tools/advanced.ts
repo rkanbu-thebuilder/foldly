@@ -1,12 +1,11 @@
 import * as mupdf from "mupdf";
-import { asBool, num, openPdf, parsePages, saveBytes, stem, UserError, type ToolFn } from "../core";
+import { asBool, num, openPdf, parsePages, saveBytes, stem, UserError, type ToolFn, type OcrLine } from "../core";
 import { baseFont, drawPageForm, newPage, pageAsForm, PageWriter, simpleFontRef, winAnsi } from "../draw";
 import { getTamilFont, textStamp } from "../media";
 import { pageText, pageWords, type Word } from "./convert";
 
 // ----------------------------------------------------------------------------- OCR
 
-export type OcrLine = { text: string; bbox: [number, number, number, number] };
 
 /** Invisible, searchable text over each recognised line (Latin via Helvetica, Tamil via Noto Sans Tamil). */
 async function addTextLayer(doc: mupdf.PDFDocument, page: mupdf.PDFPage, lines: { text: string; rect: mupdf.Rect }[]) {

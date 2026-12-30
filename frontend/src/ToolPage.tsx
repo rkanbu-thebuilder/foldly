@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CircleAlert, CloudUpload, KeyRound, Loader2, MonitorSmartphone, Plus, Upload } from "lucide-react";
 import { api, type FileInfo, type RunResult, type SiteConfig, type Tool } from "./api";
 import AdSlot from "./AdSlot";
-import { queryParam } from "./router";
+import { ISOLATED, queryParam } from "./router";
 import ToolGuide from "./ToolGuide";
 import { CATEGORY_COLORS, ToolIcon } from "./icons";
 import { isVisible, OptionsPanel } from "./Options";
@@ -79,6 +79,16 @@ export default function ToolPage({ tool, tools, config }: { tool: Tool; tools: T
       }),
     );
   };
+
+  // the converter only runs on an isolated page: load it again if we got here without the headers (Back button)
+  useEffect(() => {
+    if (!ISOLATED.test(window.location.pathname)) return;
+    if (window.crossOriginIsolated) sessionStorage.removeItem("isolate");
+    else if (!sessionStorage.getItem("isolate")) {
+      sessionStorage.setItem("isolate", "1");
+      window.location.reload();
+    }
+  }, []);
 
   // paste files from clipboard
   useEffect(() => {
@@ -187,6 +197,7 @@ export default function ToolPage({ tool, tools, config }: { tool: Tool; tools: T
               <p className="mt-5 text-lg font-semibold">{multi ? "Choose files" : "Choose a file"} or drop {multi ? "them" : "it"} here</p>
               <p className="mt-1 text-sm text-slate-500">{tool.accept.map((a) => a.slice(1).toUpperCase()).filter((v, i, a) => a.indexOf(v) === i).join(", ")} · you can also paste with Ctrl+V</p>
               <PrivacyNote tool={tool} />
+              {ISOLATED.test(`/${tool.slug}`) && <p className="mt-3 max-w-md text-xs text-slate-500">The first conversion downloads the converter (about 45 MB). After that it starts right away.</p>}
             </>
           )}
           {error && <p className="mt-4 text-sm text-rose-600">{error}</p>}

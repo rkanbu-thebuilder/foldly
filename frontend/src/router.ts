@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 
 const EVENT = "foldly:navigate";
 
+/** Pages that run LibreOffice need special headers (cross-origin isolation), so they are entered with a real page load. */
+export const ISOLATED = /^\/(word|excel|powerpoint)-to-pdf\/?$/;
+const needsLoad = (path: string) => ISOLATED.test(path) !== window.crossOriginIsolated;
+
 export function navigate(href: string, replace = false) {
+  const url = new URL(href, window.location.href);
+  // a file handed over with ?file= lives in this tab's memory, which a page load would clear
+  if (!url.searchParams.has("file") && needsLoad(url.pathname)) return void (replace ? window.location.replace(href) : window.location.assign(href));
   if (replace) history.replaceState(null, "", href);
   else history.pushState(null, "", href);
   window.dispatchEvent(new Event(EVENT));

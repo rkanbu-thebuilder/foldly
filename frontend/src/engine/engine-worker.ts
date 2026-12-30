@@ -104,15 +104,15 @@ async function normalizeImage(name: string, bytes: Uint8Array): Promise<Uint8Arr
   return new Uint8Array(await (await cv.convertToBlob({ type: "image/png" })).arrayBuffer());
 }
 
-// ----------------------------------------------------------------------------- calls to the main thread (OCR)
+// ----------------------------------------------------------------------------- calls to the main thread (OCR, office converter)
 
 let mainCall = 0;
 const pendingMain = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void }>();
-function callMain(method: string, ...args: any[]) {
+function callMain(job: number, method: string, ...args: any[]) {
   const id = ++mainCall;
   return new Promise((resolve, reject) => {
     pendingMain.set(id, { resolve, reject });
-    postMessage({ main: { id, method, args } });
+    postMessage({ main: { id, job, method, args } });
   });
 }
 
@@ -176,7 +176,7 @@ const handlers: Record<string, (...a: any[]) => any> = {
       summary: {},
       notes: [],
       progress: (fraction, label) => postMessage({ progress: { job, fraction: Math.max(0, Math.min(1, fraction)), label } }),
-      callMain,
+      callMain: (method, ...args) => callMain(job, method, ...args),
       out(name, bytes, mime) {
         this.outputs.push({ name, bytes, mime });
       },

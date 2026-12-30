@@ -132,8 +132,7 @@ export default function App() {
             {config?.source_url && <a href={config.source_url} rel="noopener" target="_blank" className="hover:text-slate-900 dark:hover:text-white">Source code</a>}
           </nav>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1.5"><Shield className="h-3.5 w-3.5" /> Most tools run in your browser, so your files never leave your device</span>
-            {health && <span>Office conversions: our own server, files deleted within 1 hour</span>}
+            <span className="inline-flex items-center gap-1.5"><Shield className="h-3.5 w-3.5" /> Every tool runs in your browser, so your files never leave your device</span>
           </div>
           <p className="text-xs">© {new Date().getFullYear()} {siteName} · Free software under the GNU AGPL v3</p>
         </div>

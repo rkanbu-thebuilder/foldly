@@ -1,12 +1,17 @@
 /** Every browser-engine tool, run in Node on real PDFs, with its output checked. Run: npx vitest run */
+import { csvToXlsx, parseCsv } from "../src/engine/csv";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as mupdf from "mupdf";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Ctx, type InFile, UserError, zipFiles } from "../src/engine/core";
 import { setAssetLoader } from "../src/engine/media";
 import { BROWSER_TOOL_IDS } from "../src/engine/meta";
 import { grayContent } from "../src/engine/recolor";
+import { ocrPieces } from "../src/engine/tools/word";
+import { cellValue } from "../src/engine/tools/excel";
+import { fitSheets } from "../src/engine/tools/office";
 import { diffOps } from "../src/engine/tools/advanced";
 import { ENGINE_TOOLS } from "../src/engine/tools";
 
@@ -373,6 +378,95 @@ describe("advanced", () => {
   });
 });
 
+// ----------------------------------------------------------------------------- office
+
+/** A page with a heading, a two-line paragraph and a ruled table. */
+function tablePdf(): Uint8Array {
+  const doc = new mupdf.PDFDocument();
+  const font = doc.addSimpleFont(new mupdf.Font("Helvetica"));
+  let c = "BT /F1 20 Tf 72 762 Td (Sales report) Tj ET\n";
+  c += "BT /F1 11 Tf 72 722 Td (This paragraph is long enough to reach the right side of the page and then) Tj 0 -14 Td (continue on a second line.) Tj ET\n1 w\n";
+  const rows = [["Item", "Qty", "Price"], ["Pen", "1,200", "12.50"], ["Book", "(80)", "5%"]];
+  for (let i = 0; i <= 3; i++) c += `72 ${660 - i * 20} m 372 ${660 - i * 20} l S\n${72 + i * 100} 660 m ${72 + i * 100} 600 l S\n`;
+  rows.forEach((r, y) => r.forEach((t, x) => (c += `BT /F1 10 Tf ${78 + x * 100} ${646 - y * 20} Td (${t.replace(/[()]/g, "\\$&")}) Tj ET\n`)));
+  doc.insertPage(-1, doc.addPage([0, 0, 595, 842], 0, { Font: { F1: font } }, c));
+  return save(doc);
+}
+const part = (bytes: Uint8Array, path: string) => strFromU8(unzipSync(bytes)[path]);
+
+describe("office", () => {
+  it("pdf to word keeps text, joined lines and tables", async () => {
+    const x = part(pdfOut(await run("pdf-to-word", [file("a.pdf", tablePdf())])), "word/document.xml");
+    expect(x).toContain("Sales report");
+    expect(x).toContain("and then continue on a second line.");
+    expect(x.match(/<w:tr>/g)).toHaveLength(3);
+    expect(x).toContain("1,200");
+  });
+  it("pdf to excel writes real numbers", async () => {
+    const x = part(pdfOut(await run("pdf-to-excel", [file("a.pdf", tablePdf())])), "xl/worksheets/sheet1.xml");
+    for (const v of ["<v>1200</v>", "<v>12.5</v>", "<v>-80</v>", "<v>0.05</v>", ">Item<"]) expect(x).toContain(v);
+    expect(cellValue("00123")).toBeNull();
+    expect(cellValue("₹1,25,000.50")).toEqual({ n: 125000.5, fmt: "dec" });
+    expect(cellValue("1234567890123456")).toBeNull();
+    expect(cellValue("12/05/2026")).toBeNull();
+  });
+  it("pdf to powerpoint: editable or picture slides", async () => {
+    const src = file("a.pdf", tablePdf());
+    expect(part(pdfOut(await run("pdf-to-ppt", [src], { mode: "editable" })), "ppt/slides/slide1.xml")).toContain("Sales report");
+    const pic = part(pdfOut(await run("pdf-to-ppt", [src], { mode: "picture", notes: true })), "ppt/slides/slide1.xml");
+    expect(pic).not.toContain("Sales report");
+    expect(pic).toContain("<p:pic>");
+  });
+  it("scanned pages are recognised for word", async () => {
+    const pix = open(tablePdf()).loadPage(0).toPixmap(mupdf.Matrix.scale(2, 2), mupdf.ColorSpace.DeviceRGB);
+    const scan = pdfOut(await run("image-to-pdf", [file("s.png", new Uint8Array(pix.asPNG()))]));
+    const ctx = await run("pdf-to-word", [file("s.pdf", scan)], { ocr: "auto", language: "tam" }, async (method, _png, lang) => {
+      expect([method, lang]).toEqual(["ocr", "tam"]);
+      return [{ text: "Recognised line", bbox: [100, 100, 500, 130] }];
+    });
+    expect(part(pdfOut(ctx), "word/document.xml")).toContain("Recognised line");
+  });
+  it("office to pdf fits sheets to the page", async () => {
+    const book = zipSync({ "xl/worksheets/sheet1.xml": strToU8('<worksheet xmlns="x"><sheetData/><pageMargins left="1"/><pageSetup orientation="portrait" scale="80"/><drawing/></worksheet>') });
+    const x = part(fitSheets(book, "landscape"), "xl/worksheets/sheet1.xml");
+    expect(x).toContain('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetData/>');
+    expect(x).toContain('<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing/>');
+    const calls: any[] = [];
+    const ctx = await run("excel-to-pdf", [file("old.xls", strToU8("....."))], { fit: "width", orientation: "auto" }, async (method, ...a) => {
+      calls.push([method, a[1], a[2]]);
+      return a[2] === "xlsx" ? book : new Uint8Array([1]);
+    });
+    expect(calls).toEqual([["officeReady", undefined, undefined], ["office", "xls", "xlsx"], ["office", "xlsx", "pdf"]]);
+    expect(ctx.outputs[0].name).toBe("old.pdf");
+  });
+  it("wide sheets turn sideways unless the file says otherwise", () => {
+    const setup = (cell: string, more = "") => /<pageSetup [^>]*>/.exec(part(fitSheets(zipSync({ "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData><row r="1"><c r="${cell}"/></row></sheetData>${more}</worksheet>`) }), "auto"), "xl/worksheets/sheet1.xml"))![0];
+    expect(setup("P1")).toContain("landscape");
+    expect(setup("F1")).not.toContain("landscape");
+    expect(setup("P1", '<pageSetup orientation="portrait"/>')).toContain("portrait");
+  });
+  it("scanned table rows are cut into cells at wide gaps", () => {
+    const w = (text: string, x0: number, x1: number) => ({ text, bbox: [x0, 10, x1, 30] });
+    const cut = ocrPieces({ text: "Blue pen 25 8.50", bbox: [0, 8, 400, 32], height: 24, words: [w("Blue", 0, 40), w("pen", 48, 80), w("25", 250, 270), w("8.50", 360, 400)] });
+    expect(cut.map((c) => [c.text, c.bbox[0]])).toEqual([["Blue pen", 0], ["25", 250], ["8.50", 360]]);
+  });
+  it("csv files are read whatever their separator, quotes and encoding", () => {
+    expect(parseCsv('a,"b, ""x""",c\r\n1,,"two\nlines"\r\n\r\n')).toEqual([["a", 'b, "x"', "c"], ["1", "", "two\nlines"]]);
+    expect(parseCsv("a;b,5;c\n")).toEqual([["a", "b,5", "c"]]);
+    const sheet = part(csvToXlsx(new TextEncoder().encode("\ufeffகுமார்,007,1500")), "xl/worksheets/sheet1.xml");
+    expect(sheet).toMatch(/>குமார்<.*>007<.*s="1".*>1500</);
+  });
+  it("office to pdf opens password-protected files on the device", async () => {
+    // locked.docx: "hello" zipped as word/document.xml, encrypted by msoffcrypto-tool with the password test123
+    const locked = file("locked.docx", new Uint8Array(readFileSync(join(__dirname, "fixtures", "locked.docx"))));
+    await expect(run("word-to-pdf", [locked], {}, async () => {})).rejects.toThrow("password-protected");
+    await expect(run("word-to-pdf", [locked], { password: "nope" }, async () => {})).rejects.toThrow("didn't open");
+    let given = new Uint8Array();
+    await run("word-to-pdf", [locked], { password: "test123" }, async (m, d) => (m === "office" ? ((given = d), new Uint8Array([1])) : undefined));
+    expect(part(given, "word/document.xml")).toBe("hello");
+  });
+});
+
 it("zip helper", () => {
   const z = zipFiles([{ name: "a.pdf", bytes: new Uint8Array([1]) }, { name: "a.pdf", bytes: new Uint8Array([2]) }]);
   expect(z[0]).toBe(0x50);
@@ -380,5 +474,5 @@ it("zip helper", () => {
 
 it("every browser tool is implemented and tested", () => {
   expect(new Set(Object.keys(ENGINE_TOOLS))).toEqual(BROWSER_TOOL_IDS);
-  expect(BROWSER_TOOL_IDS.size).toBe(29);
+  expect(BROWSER_TOOL_IDS.size).toBe(35);
 });

@@ -3,6 +3,9 @@ import * as mupdf from "mupdf";
 import { zipSync } from "fflate";
 
 /** An error whose message is safe and helpful to show to the user. */
+/** A line of recognised text, in pixels of the picture that was read; height is the line's font height. */
+export type OcrLine = { text: string; bbox: number[]; words?: { text: string; bbox: number[] }[]; height?: number };
+
 export class UserError extends Error {}
 
 export type InFile = { name: string; bytes: Uint8Array; password?: string };
@@ -135,7 +138,9 @@ export function mimeFor(name: string) {
   const e = name.toLowerCase().split(".").pop();
   return (
     { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp",
-      tif: "image/tiff", tiff: "image/tiff", txt: "text/plain;charset=utf-8", zip: "application/zip", html: "text/html", htm: "text/html" } as Record<string, string>
+      tif: "image/tiff", tiff: "image/tiff", txt: "text/plain;charset=utf-8", zip: "application/zip", html: "text/html", htm: "text/html",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" } as Record<string, string>
   )[e ?? ""] ?? "application/octet-stream";
 }
 

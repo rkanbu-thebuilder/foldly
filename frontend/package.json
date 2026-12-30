@@ -4,14 +4,15 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/fetch-assets.mjs && vite",
-    "assets": "node scripts/fetch-assets.mjs",
-    "build": "node scripts/fetch-assets.mjs && tsc --noEmit && vite build",
+    "dev": "node scripts/fetch-assets.mjs && node scripts/build-office.mjs && vite",
+    "assets": "node scripts/fetch-assets.mjs && node scripts/build-office.mjs",
+    "build": "node scripts/fetch-assets.mjs && node scripts/build-office.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
     "fflate": "^0.8.4",
+    "fzstd": "^0.1.1",
     "lucide-react": "^0.540.0",
     "mupdf": "^1.28.6",
     "react": "^19.3.1",

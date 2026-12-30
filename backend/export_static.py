@@ -34,6 +34,7 @@ def main() -> None:
     from app import settings, site  # noqa: E402  (after .env is loaded)
     from app import tools as _registered  # noqa: E402,F401  (registers every tool)
     from app.core import CATEGORIES, TOOLS  # noqa: E402
+    from app.content import ISOLATED_PAGES  # noqa: E402
     from app.pages import all_pages, guides  # noqa: E402
 
     if not (DIST / "index.html").is_file():
@@ -89,17 +90,26 @@ def main() -> None:
 
     api = settings.API_URL
     connect = "'self'" + (f" {api}" if api else "")
+    # LibreOffice (WebAssembly) needs shared memory, which browsers only allow on isolated pages
+    isolated = "".join(f"/{slug}\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n\n" for slug in ISOLATED_PAGES)
     write("_headers", f"""/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+{isolated}
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Embedder-Policy: require-corp
 
 /tesseract/*
   Cache-Control: public, max-age=2592000
+  Cross-Origin-Embedder-Policy: require-corp
+
+/office/lo-*
+  Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Embedder-Policy: require-corp
 
 /tessdata/*
   Cache-Control: public, max-age=2592000
@@ -115,7 +125,6 @@ def main() -> None:
         sys.exit(f"These files are over Cloudflare Pages' 25 MB limit: {', '.join(str(b) for b in big)}")
     files = sum(1 for f in DIST.rglob("*") if f.is_file())
     print(f"Static site ready in {DIST}  ({count} pages, {files} files)")
-    print(f"Office conversions: {'via ' + api if api else 'shown as coming soon (no FOLDLY_API_URL set)'}  [{connect}]")
 
 
 if __name__ == "__main__":

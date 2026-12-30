@@ -17,7 +17,7 @@ The first run installs everything (about 2 minutes) and opens http://localhost:8
 
 | Install | Unlocks |
 | --- | --- |
-| **LibreOffice**: `winget install TheDocumentFoundation.LibreOffice` | Word / Excel / PowerPoint → PDF with exact formatting |
+| **LibreOffice**: `winget install TheDocumentFoundation.LibreOffice` | Word / Excel / PowerPoint → PDF that keeps its layout |
 | **Tesseract OCR**: `winget install UB-Mannheim.TesseractOCR` | OCR in 100+ languages, including Tamil. Without it, a built-in offline engine handles English and Chinese |
 
 Foldly detects both automatically, so you only need to restart it after installing.
@@ -55,7 +55,7 @@ cd backend; pip install -r requirements-dev.txt; pytest -q
 | PDF → Excel | MuPDF table detection (ruled and unruled) | Real cells, numbers converted to numbers, formatted headers |
 | PDF → PowerPoint / Image / Text | MuPDF rendering | Pixel-perfect slides and images, reading-order text |
 | OCR | **Tesseract** (if installed) or **RapidOCR** (PaddleOCR models, ONNX, offline) | Adds an invisible, searchable text layer while keeping the original page untouched |
-| Office → PDF | **LibreOffice** headless | The best free fidelity for DOCX/XLSX/PPTX |
+| Office → PDF | **LibreOffice** (WebAssembly in the browser, headless on the server) | The best free fidelity for DOCX/XLSX/PPTX |
 | Compare | Word-level diff + visual pixel diff | Side-by-side report with added/removed highlights |
 
 ## Configuration (environment variables)
@@ -76,15 +76,15 @@ cd backend; pip install -r requirements-dev.txt; pytest -q
 
 ## Hosting it on the internet (₹0)
 
-29 of the 35 tools run **inside the visitor's browser** (MuPDF and Tesseract compiled to WebAssembly, in
+All 35 tools run **inside the visitor's browser** (MuPDF, Tesseract and LibreOffice compiled to WebAssembly, in
 `frontend/src/engine/`), so the public website can be plain static files on Cloudflare Pages' free plan:
 
 ```powershell
 .\build-static.ps1      # builds frontend\dist: upload it to Cloudflare Pages
 ```
 
-The six Office conversions need this Python server (free on Oracle Cloud Always Free); set `FOLDLY_API_URL`
-to enable them, otherwise they show "Coming soon". Step by step: **[DEPLOY.md](DEPLOY.md)**.
+The build packs LibreOffice for the browser once (`frontend/scripts/build-office.mjs`, an 80 MB download on your PC);
+visitors fetch about 45 MB the first time they convert an Office file to PDF. Step by step: **[DEPLOY.md](DEPLOY.md)**.
 All settings are listed in [.env.example](.env.example).
 
 Engine tests: `cd frontend; npm test` (every browser tool, in Node). Server tests: `cd backend; pytest`.

@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from . import tools  # noqa: F401  (registers all tools)
 from .core import CATEGORIES, TOOLS, Ctx, Output, ToolError, find_libreoffice, find_tesseract, safe_name, tesseract_languages
 from . import limits, settings, site
+from .content import ISOLATED_PAGES
 from .worker import execute
 
 VERSION = "2.0.0"
@@ -93,7 +94,13 @@ async def security_headers(request: Request, call_next):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-    if request.url.path.startswith("/api/"):
+    path = request.url.path
+    if path.strip("/") in ISOLATED_PAGES:
+        resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        resp.headers.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
+    elif path.startswith(("/assets/", "/tesseract/", "/office/")):
+        resp.headers.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
+    if path.startswith("/api/"):
         resp.headers.setdefault("X-Robots-Tag", "noindex")
     return resp
 

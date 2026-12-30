@@ -461,7 +461,7 @@ for _id, _name, _icon, _accept, _kw in [
 ]:
     tool(id=_id, name=_name, category="convert", icon=_icon, accept=_accept, max_files=20, ui="files",
          requires="libreoffice", keywords=_kw,
-         description=f"Convert {_name.split(' to ')[0]} files to PDF with exact formatting, powered by LibreOffice.")(_office_to_pdf)
+         description=f"Convert {_name.split(' to ')[0]} files to a PDF that keeps its layout, fonts and pictures, with LibreOffice.")(_office_to_pdf)
 
 
 # ----------------------------------------------------------------------------- HTML -> PDF

@@ -25,7 +25,8 @@ export default function AdSlot({ config, slot, className = "" }: { config: SiteC
     }
   }, [client, id]);
 
-  if (!client || !id) return null;
+  // pages that run the office converter are isolated by the browser, so ads could not load there
+  if (!client || !id || window.crossOriginIsolated) return null;
   return (
     <aside className={`mx-auto w-full max-w-4xl ${className}`} aria-label="Advertisement">
       <p className="mb-1 text-center text-[10px] font-medium tracking-wider text-slate-400 uppercase">Advertisement</p>

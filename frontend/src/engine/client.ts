@@ -3,6 +3,7 @@
  * with tesseract.js (all files served from this site: /tesseract, /tessdata).
  */
 import type { FileInfo, RunResult } from "../api";
+import type { OcrLine } from "./core";
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
 
@@ -18,9 +19,9 @@ function getWorker() {
     const m = e.data;
     if (m.progress) return progressListeners.get(m.progress.job)?.(m.progress.fraction, m.progress.label);
     if (m.main) {
-      const { id, method, args } = m.main;
+      const { id, job, method, args } = m.main;
       try {
-        const result = await mainHandlers[method](...args);
+        const result = await mainHandlers[method].apply({ progress: (f, label) => progressListeners.get(job)?.(f, label) }, args);
         worker!.postMessage({ mainReply: { id, ok: true, result } });
       } catch (err: any) {
         worker!.postMessage({ mainReply: { id, ok: false, error: err?.message ?? String(err) } });
@@ -70,17 +71,31 @@ function ocrWorker(lang: string) {
   return w;
 }
 
-const mainHandlers: Record<string, (...a: any[]) => Promise<any>> = {
+type Report = { progress: (fraction: number, label?: string) => void };
+
+const mainHandlers: Record<string, (this: Report, ...a: any[]) => Promise<any>> = {
+  async officeReady() {
+    const office = await import("./office");
+    return office.prepare((f, label) => this.progress(f, label));
+  },
+  async office(data: Uint8Array, from: string, to: string, filter: string) {
+    const office = await import("./office");
+    return office.convert(data, from, to, filter);
+  },
   async ocr(png: Uint8Array, lang: string) {
     const w = await ocrWorker(lang);
     const { data } = await w.recognize(new Blob([png], { type: "image/png" }), {}, { blocks: true, text: false });
-    const lines: { text: string; bbox: number[] }[] = [];
+    // Tesseract puts zero-width joiners after Tamil virama; they break copy & search
+    const clean = (t: unknown) => String(t ?? "").replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
+    const box = (b: any) => [b.x0, b.y0, b.x1, b.y1];
+    const lines: OcrLine[] = [];
     for (const b of data.blocks ?? [])
       for (const p of b.paragraphs ?? [])
         for (const l of p.lines ?? []) {
-          // Tesseract puts zero-width joiners after Tamil virama; they break copy & search
-          const text = String(l.text ?? "").replace(/[​-‍﻿]/g, "").replace(/\s+/g, " ").trim();
-          if (text && l.confidence > 20) lines.push({ text, bbox: [l.bbox.x0, l.bbox.y0, l.bbox.x1, l.bbox.y1] });
+          const text = clean(l.text);
+          if (!text || l.confidence <= 20) continue;
+          const words = (l.words ?? []).map((w: any) => ({ text: clean(w.text), bbox: box(w.bbox) })).filter((w: any) => w.text);
+          lines.push({ text, bbox: box(l.bbox), words, height: l.rowAttributes?.rowHeight ?? l.rowAttributes?.row_height });
         }
     return lines;
   },

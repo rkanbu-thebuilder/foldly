@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.content import BROWSER_TOOLS, common_faqs
+from app.content import BROWSER_TOOLS, ISOLATED_PAGES, common_faqs
 from app.core import TOOLS
 from app.main import app
 
@@ -20,13 +20,13 @@ def test_browser_tool_list_matches_frontend_engine():
     block = re.search(r"BROWSER_TOOL_IDS = new Set\(\[(.*?)\]\)", meta, re.S).group(1)
     assert set(re.findall(r'"([a-z-]+)"', block)) == BROWSER_TOOLS
     assert BROWSER_TOOLS <= set(TOOLS)
-    # everything not in the browser is an Office conversion that needs LibreOffice/pdf2docx on the server
-    assert set(TOOLS) - BROWSER_TOOLS == {"pdf-to-word", "pdf-to-excel", "pdf-to-ppt", "word-to-pdf", "excel-to-pdf", "ppt-to-pdf"}
+    assert set(TOOLS) == BROWSER_TOOLS  # no tool needs a server
+
 
 
 def test_safety_faq_matches_where_the_tool_runs():
     assert "never uploaded" in common_faqs("compress")[1][1]
-    assert "deleted automatically within one hour" in common_faqs("pdf-to-word")[1][1]
+    assert "never uploaded" in common_faqs("word-to-pdf")[1][1]
 
 
 def test_export_writes_a_complete_static_site(tmp_path):
@@ -43,12 +43,24 @@ def test_export_writes_a_complete_static_site(tmp_path):
     page = (tmp_path / "compress-pdf.html").read_text(encoding="utf-8")
     assert '<link rel="canonical" href="https://pdf.example.test/compress-pdf"' in page
     assert 'id="root"' in page
+    headers = (tmp_path / "_headers").read_text()
+    assert "/word-to-pdf\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp" in headers
     data = json.loads((tmp_path / "site-data.json").read_text(encoding="utf-8"))
     assert data["config"]["api_url"] == "https://api.example.test"
     assert {t["id"] for t in data["tools"]} == set(TOOLS)
     assert data["pages"] and data["guides"]
     assert "pub-1234567890123456" in (tmp_path / "ads.txt").read_text()
     assert "https://pdf.example.test/merge-pdf" in (tmp_path / "sitemap.xml").read_text()
+
+
+def test_office_converter_pages_are_isolated(tmp_path):
+    # LibreOffice needs shared memory: without these headers Office -> PDF cannot start
+    router = (ROOT / "frontend" / "src" / "router.ts").read_text(encoding="utf-8")
+    assert "(word|excel|powerpoint)-to-pdf" in router
+    client = TestClient(app)
+    for slug in ISOLATED_PAGES:
+        assert client.get(f"/{slug}").headers["cross-origin-embedder-policy"] == "require-corp"
+    assert "cross-origin-embedder-policy" not in client.get("/compress-pdf").headers
 
 
 def test_server_does_not_serve_static_export_files():

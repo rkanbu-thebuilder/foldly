@@ -5,7 +5,7 @@ $root = $PSScriptRoot
 
 Push-Location "$root\backend"
 if (-not (Test-Path ".venv")) { python -m venv .venv }
-.\.venv\Scripts\python -m pip install --quiet -r requirements.txt
+.\.venv\Scripts\python -m pip install --quiet --disable-pip-version-check -r requirements.txt
 Pop-Location
 
 Push-Location "$root\frontend"

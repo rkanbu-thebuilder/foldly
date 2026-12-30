@@ -25,6 +25,7 @@ ADSENSE_SLOTS = {
     "content": os.environ.get("ADSENSE_SLOT_CONTENT", ""),  # inside guides / articles
 }
 GA_ID = os.environ.get("GA_MEASUREMENT_ID", "").strip()  # optional Google Analytics 4
+GOOGLE_VERIFICATION = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()  # Search Console "HTML tag" content value
 
 # Limits (keep MAX_UPLOAD_MB <= 100 behind Cloudflare's free plan)
 MAX_UPLOAD_MB = _int("FOLDLY_MAX_UPLOAD_MB", 100)
@@ -34,7 +35,7 @@ JOB_TIMEOUT = _int("FOLDLY_JOB_TIMEOUT", 600)  # seconds
 RATE_UPLOADS = _int("FOLDLY_RATE_UPLOADS", 60)  # per visitor per window
 RATE_RUNS = _int("FOLDLY_RATE_RUNS", 40)
 RATE_WINDOW = _int("FOLDLY_RATE_WINDOW", 600)  # seconds
-# Static hosting (Cloudflare Pages): most tools run in the browser. Office conversions need this Foldly API server;
+# Static hosting (Cloudflare Pages): every tool runs in the browser, so no API server is needed;
 # leave empty to show them as "coming soon", or set e.g. https://api.example.com
 API_URL = os.environ.get("FOLDLY_API_URL", "").rstrip("/")
 TRUST_PROXY = os.environ.get("FOLDLY_TRUST_PROXY", "0") == "1"  # set to 1 behind Cloudflare/Caddy

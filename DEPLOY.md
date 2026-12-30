@@ -4,8 +4,8 @@ Foldly is a **hybrid** app:
 
 | Part | Where it runs | Cost |
 |---|---|---|
-| 29 tools: merge, split, compress, sign, redact, protect, OCR (English + Tamil), compare, … | **in the visitor's browser** (MuPDF + Tesseract compiled to WebAssembly). Files never leave their device. | ₹0: static website on **Cloudflare Pages** |
-| 6 Office conversions: PDF ⇄ Word / Excel / PowerPoint | optional **Foldly API server** (LibreOffice, pdf2docx) | ₹0 on **Oracle Cloud Always Free**, or leave it off and they show "Coming soon" |
+| All other tools: merge, split, compress, sign, redact, protect, OCR (English + Tamil), compare, … | **in the visitor's browser** (MuPDF + Tesseract compiled to WebAssembly). Files never leave their device. | ₹0: static website on **Cloudflare Pages** |
+| Office conversions: PDF ⇄ Word / Excel / PowerPoint | the visitor's browser (own converter; LibreOffice in WebAssembly, about 45 MB on first use) | ₹0 |
 
 Because the heavy work happens on each visitor's own computer, the website is just files: no server bills, and it handles any amount of traffic.
 
@@ -38,7 +38,7 @@ Set at least:
 - `SITE_OPERATOR`;
 - `SITE_SOURCE_URL`.
 
-Leave `FOLDLY_API_URL` empty unless you do Part B.
+Leave `FOLDLY_API_URL` empty: every tool runs in the browser.
 
 ### A3. Build the static site
 
@@ -78,63 +78,7 @@ npx wrangler pages deploy frontend\dist --project-name foldly
 
 ---
 
-## Part B: optional conversion server for Office files (₹0 on Oracle Always Free)
-
-Skip this at first. Without it, the six Office conversions show "Coming soon" and everything else works.
-
-**Oracle Cloud Always Free** gives a permanently free Arm VM (up to 4 CPUs and 24 GB RAM), which is plenty for LibreOffice.
-
-1. Sign up at <https://www.oracle.com/cloud/free/>. A card is required for identity verification; Always Free resources are not charged.
-2. Go to **Compute > Instances > Create**:
-   - Image: **Ubuntu 24.04**;
-   - Shape: **VM.Standard.A1.Flex** (Ampere), 2–4 OCPU and 12–24 GB;
-   - add your SSH key.
-3. Open ports 80 and 443:
-   - in **Networking > VCN > Security List**, add Ingress rules for TCP 80 and TCP 443 from `0.0.0.0/0`;
-   - on the VM itself, Oracle's Ubuntu image blocks them, so run:
-
-   ```bash
-   sudo iptables -I INPUT 6 -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -p tcp --dport 443 -j ACCEPT
-   sudo netfilter-persistent save
-   ```
-4. In your DNS (Cloudflare), add an `A` record **`api`** pointing to the VM's public IP, as **DNS only** (grey cloud).
-5. On the VM:
-
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   git clone https://github.com/your-username/foldly.git && cd foldly
-   cp .env.example .env && nano .env
-   ```
-
-   In the server's `.env`:
-
-   ```
-   SITE_DOMAIN=api.yourdomain.com
-   SITE_URL=https://yourdomain.com
-   FOLDLY_CORS=https://yourdomain.com,https://your-project.pages.dev
-   ```
-
-   Then start it (the first build takes 10–15 minutes):
-
-   ```bash
-   sudo docker compose up -d --build
-   ```
-
-   Caddy gets the HTTPS certificate automatically. Check `https://api.yourdomain.com/api/health`: `"libreoffice": true` means it's ready.
-6. On your PC, set `FOLDLY_API_URL=https://api.yourdomain.com` in `.env`. Then run `.\build-static.ps1` and upload `frontend\dist` again. The Office tools switch from "Coming soon" to working, and they go back to "Coming soon" automatically if the server is ever down.
-
-**Updating the server:**
-
-```bash
-git pull && sudo docker compose up -d --build
-```
-
-Files sent to the server are deleted automatically within 60 minutes, and visitors see "Sent securely to our server and deleted within 1 hour" on those tools.
-
----
-
-## Part C: Google Search and AdSense
+## Part B: Google Search and AdSense
 
 ### Search engines
 
@@ -176,5 +120,5 @@ Browser tools still run on visitors' devices.
 
 - **Browser tools:** no upload limits. Speed depends on the visitor's device (OCR of a 20-page scan takes about a minute on a typical laptop).
 - **Server tools:** limits are set in `.env`. Defaults: 100 MB, 1,500 pages, a 10-minute timeout and per-visitor rate limits.
-- **Uptime:** a free UptimeRobot monitor on `https://api.yourdomain.com/api/health` (if you run Part B).
+- **Uptime:** a free UptimeRobot monitor on `https://api.yourdomain.com/api/health` (only if you run your own server).
 - **Backups:** there's no database. Keep your `.env` safe; everything else is in git.
